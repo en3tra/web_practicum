@@ -49,7 +49,6 @@ export const useFormValidation = ({
 
     setErrors(newErrors);
 
-    // Форма валидна, если нет ни одной ошибки
     return !ageError && !heightError && !weightError;
   }, [age, height, weight]);
 
@@ -57,7 +56,6 @@ export const useFormValidation = ({
     setErrors({});
   }, []);
 
-  // Автоматическая валидация при изменении полей
   useEffect(() => {
     validateAll();
   }, [age, height, weight, validateAll]);

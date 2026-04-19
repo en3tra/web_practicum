@@ -1,0 +1,64 @@
+stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  # Для GitLab Container Registry
+  DOCKER_IMAGE: $CI_REGISTRY_IMAGE:latest
+  
+cache:
+  paths:
+    - node_modules/
+
+# Этап 1: Сборка Docker образа
+docker-build:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  before_script:
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+  script:
+    - docker build -t $DOCKER_IMAGE .
+    - docker push $DOCKER_IMAGE
+  only:
+    - main
+
+# Этап 2: Проверка сборки (тесты)
+test-build:
+  stage: test
+  image: node:18-alpine
+  before_script:
+    - npm ci
+  script:
+    - npm run build
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 1 hour
+  only:
+    - main
+
+# Этап 3: Деплой на сервер через SSH
+deploy:
+  stage: deploy
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache openssh-client
+    - eval $(ssh-agent -s)
+    - echo "$SSH_PRIVATE_KEY" | base64 -d | ssh-add -
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+  script:
+    - ssh -o StrictHostKeyChecking=no $DEPLOY_USER@$DEPLOY_HOST "
+        echo 'Подключаюсь к серверу...' &&
+        docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY &&
+        docker pull $DOCKER_IMAGE &&
+        docker stop react-app 2>/dev/null || true &&
+        docker rm react-app 2>/dev/null || true &&
+        docker run -d -p 80:80 --name react-app --restart=always $DOCKER_IMAGE &&
+        echo 'Деплой успешно завершен!'
+      "
+  only:
+    - main

@@ -9,11 +9,6 @@ interface CalorieStore {
   height: number;
   weight: number;
   activity: ActivityLevel;
-  errors: {
-    age?: string;
-    height?: string;
-    weight?: string;
-  };
   result: { basal: number; maintenance: number } | null;
   showResult: boolean;
   
@@ -28,11 +23,10 @@ interface CalorieStore {
 
 export const useCalorieStore = create<CalorieStore>((set, get) => ({
   gender: 'male',
-  age: 25,
-  height: 170,
-  weight: 70,
+  age: 0,
+  height: 0,
+  weight: 0,
   activity: 'min',
-  errors: {},
   result: null,
   showResult: false,
   
@@ -45,7 +39,6 @@ export const useCalorieStore = create<CalorieStore>((set, get) => ({
   calculate: () => {
     const { gender, age, height, weight, activity } = get();
     
-    // Простая формула для теста
     let bmr = 0;
     if (gender === 'male') {
       bmr = 66.5 + (13.75 * weight) + (5.003 * height) - (6.775 * age);
@@ -69,7 +62,6 @@ export const useCalorieStore = create<CalorieStore>((set, get) => ({
       height: 0,
       weight: 0,
       activity: 'min',
-      errors: {},
       result: null,
       showResult: false,
     });

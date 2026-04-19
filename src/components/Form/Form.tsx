@@ -1,10 +1,11 @@
 import { useCalorieStore } from '../../store/useCalorieStore';
+import { useFormValidation } from '../../hooks/useFormValidation';
 import { GenderRadio } from './GenderRadio';
 import { ParamInput } from './ParamInput';
 import { ActivityRadio } from './ActivityRadio';
 import { Button } from '../Button/Button';
 import { AGE_MAX, AGE_MIN, HEIGHT_MIN, WEIGHT_MIN, HEIGHT_MAX, WEIGHT_MAX } from '../../utils/constants';
-import { validateAge, validateHeight, validateWeight } from '../../utils/validation'; // ← добавить импорт
+import { normalizeAge, normalizeHeight, normalizeWeight } from '../../utils/validation';
 
 export const Form: React.FC = () => {
   const {
@@ -13,7 +14,6 @@ export const Form: React.FC = () => {
     height,
     weight,
     activity,
-    errors,
     setGender,
     setAge,
     setHeight,
@@ -23,49 +23,27 @@ export const Form: React.FC = () => {
     reset,
   } = useCalorieStore();
 
-  // Функция валидации прямо в компоненте
-  const validateAll = () => {
-    const ageError = validateAge(age);
-    const heightError = validateHeight(height);
-    const weightError = validateWeight(weight);
-    return !ageError && !heightError && !weightError;
-  };
+  const { errors, isValid } = useFormValidation({ age, height, weight });
 
-  // Проверка валидности - все поля должны быть > 0 и без ошибок
-  const isFormValid = !errors.age && !errors.height && !errors.weight && age > 0 && height > 0 && weight > 0;
-
-  // Нормализация значений при потере фокуса
   const handleAgeBlur = () => {
-    if (age <= 0) {
-      setAge(0);
-    } else if (age > AGE_MAX) {
-      setAge(AGE_MAX);
-    }
+    const normalized = normalizeAge(age);
+    if (normalized !== age) setAge(normalized);
   };
 
   const handleHeightBlur = () => {
-    if (height < 0) {
-      setHeight(0);
-    } else if (height > HEIGHT_MAX) {
-      setHeight(HEIGHT_MAX)
-    }
+    const normalized = normalizeHeight(height);
+    if (normalized !== height) setHeight(normalized);
   };
 
   const handleWeightBlur = () => {
-    if (weight < 0) {
-      setWeight(0);
-    } else if (weight > WEIGHT_MAX) {
-      setWeight(WEIGHT_MAX)
-    }
+    const normalized = normalizeWeight(weight);
+    if (normalized !== weight) setWeight(normalized);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // Дополнительная проверка перед расчетом
-    if (age > 0 && height > 0 && weight > 0 && validateAll()) {
+    if (isValid) {
       calculate();
-    } else {
-      alert('Пожалуйста, заполните все поля положительными числами');
     }
   };
 
@@ -101,6 +79,7 @@ export const Form: React.FC = () => {
           onBlur={handleHeightBlur}
           error={errors.height}
           min={HEIGHT_MIN}
+          max={HEIGHT_MAX}
         />
 
         <ParamInput
@@ -112,13 +91,14 @@ export const Form: React.FC = () => {
           onBlur={handleWeightBlur}
           error={errors.weight}
           min={WEIGHT_MIN}
+          max={WEIGHT_MAX}
         />
       </fieldset>
 
       <ActivityRadio selectedActivity={activity} onChange={setActivity} />
 
       <div className="form__btns">
-        <Button type="submit" variant="primary" disabled={!isFormValid}>
+        <Button type="submit" variant="primary" disabled={!isValid}>
           Рассчитать
         </Button>
         <Button type="button" variant="transparent" onClick={handleReset}>

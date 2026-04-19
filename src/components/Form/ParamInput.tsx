@@ -23,13 +23,11 @@ export const ParamInput: React.FC<ParamInputProps> = ({
   min = 0,
   max,
 }) => {
-  // Используем строку для отображения, чтобы можно было показывать пустое поле
   const displayValue = value === 0 ? '' : value;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const inputValue = e.target.value;
     
-    // Если поле пустое - передаем 0 (или можно передать пустую строку)
     if (inputValue === '') {
       onChange(0);
       return;
@@ -42,7 +40,6 @@ export const ParamInput: React.FC<ParamInputProps> = ({
   };
 
   const handleBlur = () => {
-    // При потере фокуса, если значение 0, показываем 0
     if (onBlur) onBlur();
   };
 
